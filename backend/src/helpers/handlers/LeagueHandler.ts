@@ -1,13 +1,13 @@
+import type { LOLSummoner, LolActiveGame, ValidRegions } from '@/types/games/LeagueOfLegends';
+import { LolAccount } from '@/types/games/LeagueOfLegends';
 import CacheHandler from './CacheHandler';
 import axios from 'axios';
-import type { LOLSummoner, LolActiveGame, validRegions } from '../../types/games/LeagueOfLegends';
-import { LolAccount } from '../../types/games/LeagueOfLegends';
 
 interface LeagueHandlerProps {
   token: string
 }
 
-export default class LeagueHandler extends CacheHandler {
+export default class LeagueHandler extends CacheHandler<LolAccount> {
 	public token: string;
 	constructor({ token }: LeagueHandlerProps) {
 		super();
@@ -16,16 +16,16 @@ export default class LeagueHandler extends CacheHandler {
 
 	/**
     * Function for summoner by region and username
-    * @param {validRegions} region The region the summoner is from
+    * @param {ValidRegions} region The region the summoner is from
     * @param {string} username The username of summoner
   */
-	async getSummonerByUsername(region: validRegions, username: string) {
-		const { data } = await axios.get(`https://${region}.api.riotgames.com/lol/summoner/v4/summoners/by-name/${username}`, {
+	async getSummonerByUsername(region: ValidRegions, username: string) {
+		const { data } = await axios.get<LOLSummoner>(`https://${region}.api.riotgames.com/lol/summoner/v4/summoners/by-name/${username}`, {
 			headers: {
 				'X-Riot-Token': `${this.token}`,
 			},
 		});
-		return data as LOLSummoner;
+		return data;
 	}
 
 	/**
@@ -33,13 +33,13 @@ export default class LeagueHandler extends CacheHandler {
     * @param {validRegions} region The region the summoner is from
     * @param {string} summonerId The ID of the summoner
   */
-	async getActiveGameByUsername(region: validRegions, summonerId: string) {
-		const { data } = await axios.get(`https://${region}.api.riotgames.com/lol/spectator/v4/active-games/by-summoner/${summonerId}`, {
+	async getActiveGameByUsername(region: ValidRegions, summonerId: string) {
+		const { data } = await axios.get<LolActiveGame>(`https://${region}.api.riotgames.com/lol/spectator/v4/active-games/by-summoner/${summonerId}`, {
 			headers: {
-				'X-Riot-Token': `${process.env.riotToken}`,
+				'X-Riot-Token': `${this.token}`,
 			},
 		});
-		return data as LolActiveGame;
+		return data;
 	}
 
 	/**

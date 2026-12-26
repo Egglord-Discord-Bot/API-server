@@ -1,14 +1,7 @@
-// Cache handlers etc
-import CacheHandler from './handlers/CacheHandler';
 import LeagueHandler from './handlers/LeagueHandler';
-import SteamHandler from './handlers/SteamHandler';
-import TwitchHandler from './handlers/TwitchHandler';
-import TwitterHandler from './handlers/TwitterHandler';
-import DuckDuckGoHandler from './handlers/DuckDuckGoHandler';
-
-// Managers
+import SteamHandler from '../services/SteamHandler';
+import CacheHandler from './handlers/CacheHandler';
 import Client from './Client';
 import Image from './Image';
-import SystemManager from './SystemManager';
 
-export { CacheHandler, LeagueHandler, SteamHandler, TwitchHandler, TwitterHandler, DuckDuckGoHandler, Client, Image, SystemManager };
+export { CacheHandler, LeagueHandler, SteamHandler, Client, Image };

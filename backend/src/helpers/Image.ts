@@ -1,15 +1,15 @@
 import Canvas, { createCanvas, GlobalFonts } from '@napi-rs/canvas';
-import fs from 'node:fs';
+import type { ImageParam, GetLines } from '@/types';
 import { GifEncoder } from '@skyra/gifenc';
-import type { imageParam, getLines } from '../types';
+import fs from 'node:fs';
 GlobalFonts.registerFromPath(`${process.cwd()}/src/assets/fonts/Georgia.ttf`, 'Georgia');
 
 export default class Image {
 	/**
 	 * Create a 3000 year meme image
-	 * @param {imageParam} image The URL or Buffer of the image
+	 * @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async threeThousandYears(image: imageParam) {
+	static async threeThousandYears(image: ImageParam) {
 		const [img, bg] = await Promise.all([Canvas.loadImage(image), Canvas.loadImage(Image._getImage('3000years'))]);
 
 		const canvas = Canvas.createCanvas(bg.width, bg.height);
@@ -22,9 +22,9 @@ export default class Image {
 
 	/**
 	 * Create a 'Doesnt affect my baby' meme image
-	 * @param {imageParam} image The URL or Buffer of the image
+	 * @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async affect(image: imageParam) {
+	static async affect(image: ImageParam) {
 		const [img, bg] = await Promise.all([Canvas.loadImage(image), Canvas.loadImage(Image._getImage('affect'))]);
 
 		const canvas = Canvas.createCanvas(bg.width, bg.height);
@@ -37,9 +37,9 @@ export default class Image {
 
 	/**
 	 * Create an approved meme image
-	 * @param {imageParam} image The URL or Buffer of the image
+	 * @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async approved(image: imageParam) {
+	static async approved(image: ImageParam) {
 		const [img, bg] = await Promise.all([ Canvas.loadImage(image), Canvas.loadImage(Image._getImage('approved'))]);
 
 		const canvas = Canvas.createCanvas(bg.width, bg.height);
@@ -52,9 +52,9 @@ export default class Image {
 
 	/**
 	 * Create a 'this is beautiful' meme image
-	 * @param {imageParam} image The URL or Buffer of the image
+	 * @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async beautiful(image: imageParam) {
+	static async beautiful(image: ImageParam) {
 		const [img, bg] = await Promise.all([Canvas.loadImage(image), Canvas.loadImage(Image._getImage('beautiful'))]);
 
 		const canvas = Canvas.createCanvas(376, 400);
@@ -68,10 +68,10 @@ export default class Image {
 
 	/**
 		* Create a 'Hideous under bed' meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-	 	* @param {imageParam} image2 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+	 	* @param {ImageParam} image2 The URL or Buffer of the image
 	*/
-	static async bed(image1: imageParam, image2: imageParam) {
+	static async bed(image1: ImageParam, image2: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(await Image.circle(image1)), Canvas.loadImage(await Image.circle(image2)), Canvas.loadImage(Image._getImage('bed'))]);
 
 		const canvas = Canvas.createCanvas(bg.width, bg.height);
@@ -87,9 +87,9 @@ export default class Image {
 
 	/**
 		* Make an image blurry
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async blur(image: imageParam) {
+	static async blur(image: ImageParam) {
 		const img = await Canvas.loadImage(image);
 		const canvas = Canvas.createCanvas(img.width, img.height);
 		const ctx = canvas.getContext('2d');
@@ -145,7 +145,7 @@ export default class Image {
 		const lines = Image.getLines({ text, ctx, maxWidth: 345 });
 		let i = 0;
 		while (i < lines.length) {
-			ctx.fillText(lines[i], 10, i * fontSize + 15);
+			ctx.fillText(lines[i] ?? '', 10, i * fontSize + 15);
 			i++;
 		}
 
@@ -154,9 +154,9 @@ export default class Image {
 
 	/**
 		* Turn the image into a circle
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async circle(image: imageParam) {
+	static async circle(image: ImageParam) {
 		const img = await Canvas.loadImage(image);
 		const canvas = Canvas.createCanvas(img.width, img.height);
 		const ctx = canvas.getContext('2d');
@@ -173,7 +173,7 @@ export default class Image {
 
 	/**
 		* Create a discord clyde message meme image
-		* @param {imageParam} text The text for the bot to say
+		* @param {ImageParam} text The text for the bot to say
 	*/
 	static async clyde(text: string) {
 		const background = await Canvas.loadImage(Image._getImage('clyde'));
@@ -191,9 +191,9 @@ export default class Image {
 
 	/**
 		* Create a deepfried meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async deepfry(image: imageParam) {
+	static async deepfry(image: ImageParam) {
 		const img = await Canvas.loadImage(image);
 		const canvas = Canvas.createCanvas(img.width, img.height);
 		const ctx = canvas.getContext('2d');
@@ -213,13 +213,13 @@ export default class Image {
 		for (let y = 0; y < canvas.height; y += pixelSize) {
 			for (let x = 0; x < canvas.width; x += pixelSize) {
 				const baseIndex = (y * canvas.width + x) * 4;
-				const r = data[baseIndex];
-				const g = data[baseIndex + 1];
-				const b = data[baseIndex + 2];
+				const r = data[baseIndex] ?? 0;
+				const g = data[baseIndex + 1] ?? 0;
+				const b = data[baseIndex + 2] ?? 0;
 
 				// Set the pixel color for the pixelation effect
-				for (let py = y; py < y + pixelSize; py++) {
-					for (let px = x; px < x + pixelSize; px++) {
+				for (let py = y; py < Math.min(y + pixelSize, canvas.height); py++) {
+					for (let px = x; px < Math.min(x + pixelSize, canvas.width); px++) {
 						const pixelIndex = (py * canvas.width + px) * 4;
 						data[pixelIndex] = r;
 						data[pixelIndex + 1] = g;
@@ -233,9 +233,9 @@ export default class Image {
 		const levels = 10;
 		const step = 255 / (levels - 1);
 		for (let i = 0; i < data.length; i += 4) {
-			const r = Math.round(data[i] / step) * step;
-			const g = Math.round(data[i + 1] / step) * step;
-			const b = Math.round(data[i + 2] / step) * step;
+			const r = Math.round((data[i] ?? 0) / step) * step;
+			const g = Math.round((data[i + 1] ?? 0) / step) * step;
+			const b = Math.round((data[i + 2] ?? 0) / step) * step;
 
 			data[i] = r;
 			data[i + 1] = g;
@@ -247,11 +247,11 @@ export default class Image {
 
 	/**
 		* Create a distracted meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-		* @param {imageParam} image2 The URL or Buffer of the image
-		* @param {?imageParam} image3 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+		* @param {ImageParam} image2 The URL or Buffer of the image
+		* @param {?ImageParam} image3 The URL or Buffer of the image
 	*/
-	static async distracted(image1: imageParam, image2: imageParam, image3?: imageParam) {
+	static async distracted(image1: ImageParam, image2: ImageParam, image3?: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(await Image.circle(image1)), Canvas.loadImage(await Image.circle(image2)), Canvas.loadImage(Image._getImage('distracted'))]);
 		const img3 = image3 ? await Canvas.loadImage(await Image.circle(image3)) : null;
 
@@ -267,9 +267,9 @@ export default class Image {
 
 	/**
 		* Create a face palm meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async facepalm(image: imageParam) {
+	static async facepalm(image: ImageParam) {
 		const layer = await Canvas.loadImage(Image._getImage('facepalm'));
 		const canvas = Canvas.createCanvas(632, 357);
 		const ctx = canvas.getContext('2d');
@@ -284,9 +284,9 @@ export default class Image {
 
 	/**
 		* Turn an image into a greyscale version
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async greyscale(image: imageParam) {
+	static async greyscale(image: ImageParam) {
 		const img = await Canvas.loadImage(image);
 		const canvas = Canvas.createCanvas(img.width, img.height);
 		const ctx = canvas.getContext('2d');
@@ -295,7 +295,7 @@ export default class Image {
 		const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		const pixels = imgData.data;
 		for (let i = 0; i < pixels.length; i += 4) {
-			const lightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+			const lightness = ((pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0)) / 3;
 			pixels[i] = lightness;
 			pixels[i + 1] = lightness;
 			pixels[i + 2] = lightness;
@@ -307,9 +307,9 @@ export default class Image {
 
 	/**
 		* Turn the image into an inverted version
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async invert(image: imageParam) {
+	static async invert(image: ImageParam) {
 		const img = await Canvas.loadImage(image);
 		const canvas = Canvas.createCanvas(img.width, img.height);
 		const ctx = canvas.getContext('2d');
@@ -317,9 +317,9 @@ export default class Image {
 
 		const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		for (let i = 0; i < imgData.data.length; i += 4) {
-			imgData.data[i] = 255 - imgData.data[i];
-			imgData.data[i + 1] = 255 - imgData.data[i + 1];
-			imgData.data[i + 2] = 255 - imgData.data[i + 2];
+			imgData.data[i] = 255 - (imgData.data[i] ?? 0);
+			imgData.data[i + 1] = 255 - (imgData.data[i + 1] ?? 0);
+			imgData.data[i + 2] = 255 - (imgData.data[i + 2] ?? 0);
 			imgData.data[i + 3] = 255;
 		}
 		ctx.putImageData(imgData, 0, 0);
@@ -329,9 +329,9 @@ export default class Image {
 
 	/**
 		* Create a 'joke over head' meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async jokeOverHead(image: imageParam) {
+	static async jokeOverHead(image: ImageParam) {
 		const [img, bg] = await Promise.all([Canvas.loadImage(image), Canvas.loadImage(Image._getImage('jokeoverhead'))]);
 		const canvas = Canvas.createCanvas(425, 404);
 		const ctx = canvas.getContext('2d');
@@ -345,10 +345,10 @@ export default class Image {
 
 	/**
 		* Create a kissing meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-		* @param {imageParam} image2 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+		* @param {ImageParam} image2 The URL or Buffer of the image
 	*/
-	static async kiss(image1: imageParam, image2: imageParam) {
+	static async kiss(image1: ImageParam, image2: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(await Image.circle(image1)),
 			Canvas.loadImage(await Image.circle(image2)), Canvas.loadImage(Image._getImage('kiss'))]);
 
@@ -380,9 +380,9 @@ export default class Image {
 
 	/**
 		* Create a 'RIP' meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async rip(image: imageParam) {
+	static async rip(image: ImageParam) {
 		const [img, bg] = await Promise.all([Canvas.loadImage(image), Canvas.loadImage(Image._getImage('RIP'))]);
 
 		const canvas = Canvas.createCanvas(244, 253);
@@ -395,10 +395,10 @@ export default class Image {
 
 	/**
 		* Create a 'bat slap' meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-		* @param {imageParam} image2 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+		* @param {ImageParam} image2 The URL or Buffer of the image
 	*/
-	static async slap(image1: imageParam, image2: imageParam) {
+	static async slap(image1: ImageParam, image2: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(await Image.circle(image1)), Canvas.loadImage(await Image.circle(image2)),
 			Canvas.loadImage(Image._getImage('batslap'))]);
 
@@ -413,10 +413,10 @@ export default class Image {
 
 	/**
 		* Create a 'spank' meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-		* @param {imageParam} image2 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+		* @param {ImageParam} image2 The URL or Buffer of the image
 	*/
-	static async spank(image1: imageParam, image2: imageParam) {
+	static async spank(image1: ImageParam, image2: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(await Image.circle(image1)), Canvas.loadImage(await Image.circle(image2)),
 			Canvas.loadImage(Image._getImage('spank'))]);
 
@@ -444,9 +444,9 @@ export default class Image {
 
 	/**
 		* Create a 'triggered' meme GIF
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async trigger(image: imageParam) {
+	static async trigger(image: ImageParam) {
 		const base = await Canvas.loadImage(Image._getImage('triggered'));
 		const img = await Canvas.loadImage(image);
 		const GIF = new GifEncoder(256, 310);
@@ -475,15 +475,15 @@ export default class Image {
 				256 + LR,
 				54 + LR,
 			);
-			GIF.addFrame(ctx as any);
+			GIF.addFrame(ctx);
 			i++;
 		}
 		GIF.finish();
 
 		const result: Buffer = await new Promise((resolve, reject) => {
-			const data: any[] = [];
+			const data: Buffer[] = [];
 
-			stream.on('data', c => data.push(c));
+			stream.on('data', (chunk: Buffer) => data.push(chunk));
 			stream.on('end', () => resolve(Buffer.concat(data)));
 			stream.on('error', reject);
 		});
@@ -493,9 +493,9 @@ export default class Image {
 
 	/**
 		* Create a 'wanted' meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async wanted(image: imageParam) {
+	static async wanted(image: ImageParam) {
 		const avatar = await Canvas.loadImage(image);
 		const bg = await Canvas.loadImage(Image._getImage('wanted'));
 		const canvas = Canvas.createCanvas(bg.width, bg.height);
@@ -508,9 +508,9 @@ export default class Image {
 
 	/**
 		* Create a 'wasted' meme image
-		* @param {imageParam} image The URL or Buffer of the image
+		* @param {ImageParam} image The URL or Buffer of the image
 	*/
-	static async wasted(image: imageParam) {
+	static async wasted(image: ImageParam) {
 		const img = await Canvas.loadImage(await Image.greyscale(image));
 		const canvas = Canvas.createCanvas(500, 500);
 		const ctx = canvas.getContext('2d');
@@ -525,10 +525,10 @@ export default class Image {
 
 	/**
 		* Create a 'who would win' meme image
-		* @param {imageParam} image1 The URL or Buffer of the image
-		* @param {imageParam} image2 The URL or Buffer of the image
+		* @param {ImageParam} image1 The URL or Buffer of the image
+		* @param {ImageParam} image2 The URL or Buffer of the image
 	*/
-	static async whowouldwin(image1: imageParam, image2: imageParam) {
+	static async whowouldwin(image1: ImageParam, image2: ImageParam) {
 		const [img1, img2, bg] = await Promise.all([Canvas.loadImage(image1), Canvas.loadImage(image2), Canvas.loadImage(Image._getImage('whowouldwin'))]);
 
 		const canvas = Canvas.createCanvas(500, 500);
@@ -542,16 +542,16 @@ export default class Image {
 
 	/**
 		* Create a 'who would win' meme image
-		* @param {getLines} obj The Object
+		* @param {GetLines} obj The Object
 		* @param {string} obj.text The text to add on the canvas
 		* @param {SKRSContext2D} obj.ctx The canvas
 		* @param {number} obj.maxWidth The max width text can be
 	*/
-	static getLines({ text, ctx, maxWidth }: getLines) {
+	static getLines({ text, ctx, maxWidth }: GetLines) {
 		if (!text) return [];
 		if (!ctx) throw new Error('Canvas context was not provided!');
 		if (!maxWidth) throw new Error('No max-width provided!');
-		const lines = [];
+		const lines: string[] = [];
 
 		while (text.length) {
 			let i;
@@ -560,7 +560,9 @@ export default class Image {
 			let j;
 			if (i !== text.length) for (j = 0; result.indexOf(' ', j) !== -1; j = result.indexOf(' ', j) + 1);
 			lines.push(result.substring(0, j || result.length));
-			text = text.substring(lines[lines.length - 1].length, text.length);
+			const lastLine = lines[lines.length - 1];
+			if (lastLine === undefined) break;
+			text = text.substring(lastLine.length, text.length);
 		}
 		return lines;
 	}
