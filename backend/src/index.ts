@@ -1,23 +1,37 @@
-// dependecies
-import express from 'express';
-import type { Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-const app = express();
-import helmet from 'helmet';
-import compression from 'compression';
-import { Utils, Error } from './utils';
-import { join } from 'path';
-import { RateLimiter } from './middleware';
-import bodyParser from 'body-parser';
-import * as dotenv from 'dotenv';
-import Client from './helpers/Client';
-import type { time, swaggerJsdocType } from './types';
+import { addSession, getSession } from './middleware';
+import { Utils, Error as APIError } from './utils';
+import RateLimiter from './middleware/RateLimiter';
+import type { CustomResponse } from './types';
 import swaggerJsdoc from 'swagger-jsdoc';
+import { createServer } from 'node:http';
+import compression from 'compression';
+import Client from './helpers/Client';
+import onFinished from 'on-finished';
+import { Server } from 'socket.io';
+import express from 'express';
+import { join } from 'path';
+import cors from 'cors';
 import fs from 'fs';
-dotenv.config();
+const app = express();
 
+// Checks if the file module is an express router function or not
+function isRouteModule(value: unknown): value is { default: (client: Client) => Promise<express.Router> } {
+	if (typeof value !== 'object' || value === null || !('default' in value)) return false;
+	return typeof (value as Record<string, unknown>)['default'] === 'function';
+}
+
+const server = createServer(app);
+const io = new Server(server, {
+	cors: {
+		origin: process.env['FRONTEND_URL']!,
+		methods: ['GET', 'POST'],
+	},
+});
 
 (async () => {
+	const client = new Client(io);
+	const RateLimiterHandler = new RateLimiter(client);
+	const endpoints = Utils.generateRoutes(join(__dirname, './', 'routes')).filter(e => e.route !== '/index');
 	const openapiSpecification = swaggerJsdoc({
 		failOnErrors: true,
 		definition: {
@@ -28,39 +42,29 @@ dotenv.config();
 			},
 		},
 		apis: ['./src/routes/api/*.ts'],
-	}) as swaggerJsdocType;
+	});
 	fs.writeFileSync(`${process.cwd()}/src/assets/JSON/endpoints.json`, JSON.stringify(openapiSpecification), 'utf8');
 
-	// Load passport and endpoint data
-	const client = new Client();
-	await client.EndpointManager.checkEndpointData(client);
-	const endpoints = Utils.generateRoutes(join(__dirname, './', 'routes')).filter(e => e.route !== '/index');
-	const RateLimiterHandler = new RateLimiter(client);
+	try {
+		await client.endpoints.checkEndpointData(client);
+	} catch (err) {
+		client.logger.error(err);
+		process.exit(0);
+	}
 
 	// The web server
-	app.use(helmet({
-		crossOriginEmbedderPolicy: false,
-		contentSecurityPolicy: {
-			directives: {
-				defaultSrc: ['\'self\''],
-				imgSrc: ['\'self\'', 'https://cdn.discordapp.com'],
-			},
-		},
-	}))
+	app
+		.disable('x-powered-by')
 		.set('trust proxy', true)
 		.use(cors({
-			origin: '*',
-			credentials: true,
-			methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
-			allowedHeaders: ['X-CSRF-Token', 'X-Requested-With', 'Accept', 'Accept-Version', 'Content-Length', 'Content-MD5', 'Content-Type', 'Date', 'X-Api-Version'],
-			optionsSuccessStatus: 204,
+			origin: process.env['FRONTEND_URL'],
+			methods: ['GET', 'POST'],
 		}))
+		.use(express.json())
 		.use(compression())
-		.use(bodyParser.json())
-		.use(async (req: Request, res: Response, next: NextFunction) => {
-			// Handle custom rate limits
-			const newReq = req as Request & time;
-			const newRes = res as Response & time;
+		.use(async (req, res, next) => {
+			const newReq = await addSession(client, req);
+			const newRes = res as CustomResponse;
 
 			// Add time to request
 			newReq._startTime = new Date().getTime();
@@ -70,25 +74,39 @@ dotenv.config();
 			newRes._startTime = new Date().getTime();
 			newRes._endTime = 0;
 
-			// Run logger & RateLimter
-			client.Logger.connection(newReq, newRes);
-			if (req.originalUrl.match(/\/api\/(?!(session|admin|stats)).*/g)) return RateLimiterHandler.checkRateLimit(newReq, newRes, next);
+			onFinished(res, async () => {
+				await client.logger.connection(newReq, newRes);
+			});
 
-			// Display actualy response
+			// Display actually response
 			next();
-		});
+		})
+		.use(RateLimiterHandler.checkRateLimit.bind(RateLimiterHandler) as express.RequestHandler);
 
 	// Dynamically load all endpoints
 	for (const endpoint of endpoints) {
-		client.Logger.debug(`Loading: ${endpoint.route} endpoint.`);
-		const file = await import(endpoint.path);
-		app.use(endpoint.route, await file.run(client));
+		const routeModule: unknown = await import(endpoint.path);
+		if (!isRouteModule(routeModule)) throw new Error(`Invalid route module: ${endpoint.path}`);
+		app.use(endpoint.route, await routeModule.default(client));
 	}
 
+	// Handle socket.io connections
+	io.on('connection', async (socket) => {
+		const session = await getSession(client, socket.handshake.headers);
+		if (session == null) {
+			client.logger.error('Invalid session for socket connection');
+			socket.disconnect();
+			return;
+		}
+
+		// Handle latency checks
+		socket.on('latency', () => socket.emit('latency'));
+
+		client.logger.log(`Socket connected: ${session.user.name} (${session.user.id})`);
+		socket.join(session.user.id);
+	});
+
 	// Run the server on port
-	app
-		.use('/api/*', (req, res) => {
-			Error.MissingEndpoint(res, req.originalUrl);
-		})
-		.listen(process.env.port, () => client.Logger.ready(`Started on PORT: ${process.env.port}`));
+	app.use((_req, res) => APIError.MissingEndpoint(res));
+	server.listen(client.config['PORT'], () => client.logger.ready(`Started on PORT: ${client.config['PORT']}`));
 })();
