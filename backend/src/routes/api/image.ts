@@ -1,38 +1,194 @@
-import { Router } from 'express';
-const router = Router();
-import { checkImage } from '../../middleware/middleware';
-import { Error } from '../../utils';
-import { Image } from '../../helpers';
-import type Client from '../../helpers/Client';
+import { get3000years, getAffect, getApproved, getBeautiful, getBed, getBlur, getChangemymind, getCircle, getClyde, getColour,
+	getDeepfry, getDistracted, getFacepalm, getGreyscale, getInvert, getJokeOverHead, getKiss, getOhno, getQrcode, getRip,
+	getSlap, getSpank, getTrigger, getWanted, getWasted, getWhowouldwin } from '@/controllers/api/image';
+import { checkLoggedIn, parseImageUploads } from '@/middleware';
+import { Router, type RequestHandler } from 'express';
+import type Client from '@/helpers/Client';
 
-export function run(client: Client) {
+const router = Router();
+
+/**
+  * @openapi
+  * components:
+  *   requestBodies:
+  *     ImageUpload1:
+  *       required: true
+  *       content:
+  *         multipart/form-data:
+  *           schema:
+  *             type: object
+  *             properties:
+  *               file1:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image1
+  *     ImageUpload2:
+  *       required: true
+  *       content:
+  *         multipart/form-data:
+  *           schema:
+  *             type: object
+  *             properties:
+  *               file1:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image1
+  *               file2:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image2
+  *     ImageUpload3:
+  *       required: true
+  *       content:
+  *         multipart/form-data:
+  *           schema:
+  *             type: object
+  *             properties:
+  *               file1:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image1
+  *               file2:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image2
+  *               file3:
+  *                 type: string
+  *                 format: binary
+  *                 description: The image for image3
+*/
+
+/**
+  * @openapi
+  * paths:
+  *   /api/image/3000years:
+  *     post:
+  *       description: Create a 3000 years image from an uploaded image file
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/affect:
+  *     post:
+  *       description: Create an affect image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/approved:
+  *     post:
+  *       description: Create an approved image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/beautiful:
+  *     post:
+  *       description: Create a beautiful image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/bed:
+  *     post:
+  *       description: Create a bed image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload2'
+  *   /api/image/blur:
+  *     post:
+  *       description: Create a blurred image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/circle:
+  *     post:
+  *       description: Create a circular image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/deepfry:
+  *     post:
+  *       description: Create a deep-fried image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/distracted:
+  *     post:
+  *       description: Create a distracted image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload3'
+  *   /api/image/facepalm:
+  *     post:
+  *       description: Create a facepalm image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/greyscale:
+  *     post:
+  *       description: Create a greyscale image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/invert:
+  *     post:
+  *       description: Create an inverted image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/joke-over-head:
+  *     post:
+  *       description: Create a joke-over-head image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/kiss:
+  *     post:
+  *       description: Create a kissing image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload2'
+  *   /api/image/rip:
+  *     post:
+  *       description: Create a RIP image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/slap:
+  *     post:
+  *       description: Create a slap image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload2'
+  *   /api/image/spank:
+  *     post:
+  *       description: Create a spank image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload2'
+  *   /api/image/trigger:
+  *     post:
+  *       description: Create a triggered image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/wanted:
+  *     post:
+  *       description: Create a wanted image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/wasted:
+  *     post:
+  *       description: Create a wasted image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload1'
+  *   /api/image/whowouldwin:
+  *     post:
+  *       description: Create a who-would-win image
+  *       requestBody:
+  *         $ref: '#/components/requestBodies/ImageUpload2'
+*/
+
+export default async function(client: Client) {
+	router.use(await checkLoggedIn());
+	const uploadImages = parseImageUploads(client);
+	const registerImageRoute = (path: string, handler: RequestHandler) => router.route(path).get(handler).post(uploadImages, handler);
+
 	/**
 	  * @openapi
-	  * /image/3000years:
+	  * /api/image/3000years:
 	  *  get:
 	  *    description: Create an 3000years image
 	  *    parameters:
 	  *       - name: image1
 	  *         description: The URL of the image
-	  *         required: true
+	  *         required: false
 	  *         type: string
 	*/
-	router.get('/3000years', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.threeThousandYears(image as string);
-			res.set('Content-Disposition', 'inline; filename=3000years.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/3000years', get3000years(client));
 
 	/**
 	  * @openapi
-	  * /image/affect:
+	  * /api/image/affect:
 	  *  get:
 	  *    description: Create an affect image
 	  *    parameters:
@@ -41,22 +197,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/affect', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.affect(image as string);
-			res.set('Content-Disposition', 'inline; filename=affect.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/affect', getAffect(client));
 
 	/**
 	  * @openapi
-	  * /image/approved:
+	  * /api/image/approved:
 	  *  get:
 	  *    description: Create an approved image
 	  *    parameters:
@@ -65,22 +210,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/approved', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.approved(image as string);
-			res.set('Content-Disposition', 'inline; filename=approved.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/approved', getApproved(client));
 
 	/**
 	  * @openapi
-	  * /image/beautiful:
+	  * /api/image/beautiful:
 	  *  get:
 	  *    description: Create an beautiful image
 	  *    parameters:
@@ -89,51 +223,28 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/beautiful', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.beautiful(image as string);
-			res.set('Content-Disposition', 'inline; filename=beautiful.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
-
-	/**
-	 * @openapi
-	 * /image/bed:
-	 *  get:
-	 *    description: Create an bed image
-	 *    parameters:
-	 *       - name: image1
-	 *         description: The URL of the image
-	 *         required: true
-	 *         type: string
-	 *       - name: image2
-	 *         description: The URL of the image
-	 *         required: true
-	 *         type: string
-	 */
-	router.get('/bed', checkImage(2), async (req, res) => {
-		const image = req.query.image1;
-		const image2 = req.query.image2;
-		try {
-			const img = await Image.bed(image as string, image2 as string);
-			res.set('Content-Disposition', 'inline; filename=bed.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/beautiful', getBeautiful(client));
 
 	/**
 	  * @openapi
-	  * /image/blur:
+	  * /api/image/bed:
+	  *  get:
+	  *    description: Create an bed image
+	  *    parameters:
+	  *       - name: image1
+	  *         description: The URL of the image
+	  *         required: true
+	  *         type: string
+	  *       - name: image2
+	  *         description: The URL of the image
+	  *         required: true
+	  *         type: string
+	*/
+	registerImageRoute('/bed', getBed(client));
+
+	/**
+	  * @openapi
+	  * /api/image/blur:
 	  *  get:
 	  *    description: Create an blur image
 	  *    parameters:
@@ -142,22 +253,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/blur', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.blur(image as string);
-			res.set('Content-Disposition', 'inline; filename=blur.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/blur', getBlur(client));
 
 	/**
 	  * @openapi
-	  * /image/changemymind:
+	  * /api/image/changemymind:
 	  *  get:
 	  *    description: Create an change my mind image
 	  *    parameters:
@@ -166,24 +266,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/changemymind', async (req, res) => {
-		const text = req.query.text;
-		if (!text) return res.json({ error: 'Missing text in query' });
-
-		try {
-			const img = await Image.changemymind(text as string);
-			res.set('Content-Disposition', 'inline; filename=changemymind.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	router.get('/changemymind', getChangemymind(client));
 
 	/**
 	  * @openapi
-	  * /image/circle:
+	  * /api/image/circle:
 	  *  get:
 	  *    description: Create an circle image
 	  *    parameters:
@@ -192,22 +279,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/circle', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.circle(image as string);
-			res.set('Content-Disposition', 'inline; filename=circle.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/circle', getCircle(client));
 
 	/**
 	  * @openapi
-	  * /image/clyde:
+	  * /api/image/clyde:
 	  *  get:
 	  *    description: Create an clyde image
 	  *    parameters:
@@ -216,20 +292,7 @@ export function run(client: Client) {
  	 *         required: true
  	 *         type: string
 	*/
-	router.get('/clyde', async (req, res) => {
-		const text = req.query.text as string;
-		if (text == undefined) return Error.MissingQuery(res, 'text');
-
-		try {
-			const img = await Image.clyde(text);
-			res.set('Content-Disposition', 'inline; filename=clyde.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	router.get('/clyde', getClyde(client));
 
 	/**
 	 * @openapi
@@ -243,24 +306,11 @@ export function run(client: Client) {
 	 *         required: true
 	 *         type: string
 	 */
-	router.get('/colour', async (req, res) => {
-		const colour = req.query.colour as string;
-		if (!colour) return Error.MissingQuery(res, 'colour');
-
-		try {
-			const img = await Image.square(colour);
-			res.set('Content-Disposition', 'inline; filename=colour.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	router.get('/colour', getColour(client));
 
 	/**
 	  * @openapi
-	  * /image/deepfry:
+	  * /api/image/deepfry:
 	  *  get:
 	  *    description: Create an deepfry image
 	  *    parameters:
@@ -269,57 +319,33 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/deepfry', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.deepfry(image as string);
-			res.set('Content-Disposition', 'inline; filename=deepfry.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
-
-	/**
-	 * @openapi
-	 * /image/distracted:
-	 *  get:
-	 *    description: Create an distracted image
-	 *    tags: image
-	 *    parameters:
-	 *       - name: image1
-	 *         description: The URL of the image
-	 *         required: true
-	 *         type: string
-	 *       - name: image2
-	 *         description: The URL of the image
-	 *         required: true
-	 *         type: string
-	 *       - name: image3
-	 *         description: The URL of the image
-	 *         required: false
-	 *         type: string
-	 */
-	router.get('/distracted', checkImage(2), async (req, res) => {
-		const image1 = req.query.image1;
-		const image2 = req.query.image2;
-		const image3 = req.query.image3;
-		try {
-			const img = await Image.distracted(image1 as string, image2 as string, image3 as string);
-			res.set('Content-Disposition', 'inline; filename=distracted.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/deepfry', getDeepfry(client));
 
 	/**
 	  * @openapi
-	  * /image/facepalm:
+	  * /api/image/distracted:
+	  *  get:
+	  *    description: Create an distracted image
+	  *    tags: image
+	  *    parameters:
+	  *       - name: image1
+	  *         description: The URL of the image
+	  *         required: true
+	  *         type: string
+	  *       - name: image2
+	  *         description: The URL of the image
+	  *         required: true
+	  *         type: string
+	  *       - name: image3
+	  *         description: The URL of the image
+	  *         required: false
+	  *         type: string
+	*/
+	registerImageRoute('/distracted', getDistracted(client));
+
+	/**
+	  * @openapi
+	  * /api/image/facepalm:
 	  *  get:
 	  *    description: Create an facepalm image
 	  *    parameters:
@@ -328,22 +354,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/facepalm', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.facepalm(image as string);
-			res.set('Content-Disposition', 'inline; filename=facepalm.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/facepalm', getFacepalm(client));
 
 	/**
 	  * @openapi
-	  * /image/greyscale:
+	  * /api/image/greyscale:
 	  *  get:
 	  *    description: Create an greyscale image
 	  *    parameters:
@@ -352,22 +367,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/greyscale', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.greyscale(image as string);
-			res.set('Content-Disposition', 'inline; filename=greyscale.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/greyscale', getGreyscale(client));
 
 	/**
 	  * @openapi
-	  * /image/invert:
+	  * /api/image/invert:
 	  *  get:
 	  *    description: Create an invert image
 	  *    parameters:
@@ -376,22 +380,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/invert', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.invert(image as string);
-			res.set('Content-Disposition', 'inline; filename=invert.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/invert', getInvert(client));
 
 	/**
 	  * @openapi
-	  * /image/joke-over-head:
+	  * /api/image/joke-over-head:
 	  *  get:
 	  *    description: Create an joke over head image
 	  *    parameters:
@@ -400,22 +393,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/joke-over-head', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.jokeOverHead(image as string);
-			res.set('Content-Disposition', 'inline; filename=joke-over-head.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/joke-over-head', getJokeOverHead(client));
 
 	/**
 	  * @openapi
-	  * /image/kiss:
+	  * /api/image/kiss:
 	  *  get:
 	  *    description: Create an kiss image
 	  *    parameters:
@@ -428,50 +410,25 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/kiss', checkImage(2), async (req, res) => {
-		const image1 = req.query.image1;
-		const image2 = req.query.image2;
-		try {
-			const img = await Image.kiss(image1 as string, image2 as string);
-			res.set('Content-Disposition', 'inline; filename=kiss.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
-
-	/**
-	 * @openapi
-	 * /image/ohno:
-	 *  get:
-	 *    description: Create an ohno image
-	 *    tags: image
-	 *    parameters:
-	 *       - name: text
-	 *         description: The text to for silly dog.
-	 *         required: true
-	 *         type: string
-	 */
-	router.get('/ohno', async (req, res) => {
-		const text = req.query.text;
-		if (!text) return res.json({ error: 'Missing text in query' });
-
-		try {
-			const img = await Image.ohno(text as string);
-			res.set('Content-Disposition', 'inline; filename=ohno.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/kiss', getKiss(client));
 
 	/**
 	  * @openapi
-	  * /image/rip:
+	  * /api/image/ohno:
+	  *  get:
+	  *    description: Create an ohno image
+	  *    tags: image
+	  *    parameters:
+	  *       - name: text
+	  *         description: The text to for silly dog.
+	  *         required: true
+	  *         type: string
+	*/
+	router.get('/ohno', getOhno(client));
+
+	/**
+	  * @openapi
+	  * /api/image/rip:
 	  *  get:
 	  *    description: Create an rip image
 	  *    parameters:
@@ -480,22 +437,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/rip', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.rip(image as string);
-			res.set('Content-Disposition', 'inline; filename=rip.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/rip', getRip(client));
 
 	/**
 	  * @openapi
-	  * /image/slap:
+	  * /api/image/slap:
 	  *  get:
 	  *    description: Create an slap image
 	  *    parameters:
@@ -508,23 +454,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/slap', checkImage(2), async (req, res) => {
-		const image1 = req.query.image1;
-		const image2 = req.query.image2;
-		try {
-			const img = await Image.slap(image1 as string, image2 as string);
-			res.set('Content-Disposition', 'inline; filename=slap.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/slap', getSlap(client));
 
 	/**
 	  * @openapi
-	  * /image/spank:
+	  * /api/image/spank:
 	  *  get:
 	  *    description: Create an spank image
 	  *    parameters:
@@ -537,23 +471,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/spank', checkImage(2), async (req, res) => {
-		const image1 = req.query.image1;
-		const image2 = req.query.image2;
-		try {
-			const img = await Image.spank(image1 as string, image2 as string);
-			res.set('Content-Disposition', 'inline; filename=spank.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/spank', getSpank(client));
 
 	/**
 	  * @openapi
-	  * /image/trigger:
+	  * /api/image/trigger:
 	  *  get:
 	  *    description: Create an trigger image
 	  *    parameters:
@@ -562,22 +484,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/trigger', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.trigger(image as string);
-			res.set('Content-Disposition', 'inline; filename=trigger.gif');
-			res.setHeader('content-type', 'image/gif');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/trigger', getTrigger(client));
 
 	/**
 	  * @openapi
-	  * /image/wanted:
+	  * /api/image/wanted:
 	  *  get:
 	  *    description: Create an wanted image
 	  *    parameters:
@@ -586,22 +497,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/wanted', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.wanted(image as string);
-			res.set('Content-Disposition', 'inline; filename=wanted.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/wanted', getWanted(client));
 
 	/**
 	  * @openapi
-	  * /image/wasted:
+	  * /api/image/wasted:
 	  *  get:
 	  *    description: Create an wasted image
 	  *    parameters:
@@ -610,22 +510,11 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/wasted', checkImage(1), async (req, res) => {
-		const image = req.query.image1;
-		try {
-			const img = await Image.wasted(image as string);
-			res.set('Content-Disposition', 'inline; filename=wasted.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/wasted', getWasted(client));
 
 	/**
 	  * @openapi
-	  * /image/whowouldwin:
+	  * /api/image/whowouldwin:
 	  *  get:
 	  *    description: Create an who would win image
 	  *    parameters:
@@ -638,18 +527,21 @@ export function run(client: Client) {
 	  *         required: true
 	  *         type: string
 	*/
-	router.get('/whowouldwin', checkImage(2), async (req, res) => {
-		const image = req.query.image1;
-		const image2 = req.query.image2;
-		try {
-			const img = await Image.whowouldwin(image as string, image2 as string);
-			res.set('Content-Disposition', 'inline; filename=whowouldwin.png');
-			res.setHeader('content-type', 'image/png');
-			res.send(img);
-		} catch (err) {
-			client.Logger.error(err);
-			Error.GenericError(res, 'Failed to generate image.');
-		}
-	});
+	registerImageRoute('/whowouldwin', getWhowouldwin(client));
+
+	/**
+	  * @openapi
+	  * /api/image/qrcode:
+	  *  get:
+	  *    description: Create a QR code based on the URL
+	  *    tags: misc
+	  *    parameters:
+	  *       - name: url
+	  *         description: The URL for the Qrcode to be created from
+	  *         required: true
+	  *         type: string
+	 */
+	router.get('/qrcode', getQrcode(client));
+
 	return router;
 }
