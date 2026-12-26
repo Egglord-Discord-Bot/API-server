@@ -1,0 +1,147 @@
+model Endpoint {
+  path            String    @id
+  cooldown        Int       @default(2000)
+  maxRequests     Int       @default(5)
+  maxRequestsPer  Int       @default(60000)
+  isBlocked       Boolean   @default(false)
+  isValid         Boolean   @default(false)
+  isPremiumOnly   Boolean   @default(false)
+
+  history         UserHistory[]
+}
+
+enum HTTPMethod {
+  CONNECT
+  DELETE
+  GET
+  HEAD
+  OPTIONS
+  PATCH
+  POST
+  PUT
+  TRACE
+}
+
+model UserHistory {
+  id            Int         @id   @default(autoincrement())
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId        String?
+  endpoint      Endpoint    @relation(fields: [endpointPath], references: [path], onDelete: Cascade)
+  endpointPath  String
+  ipCon         IpAddress?    @relation(fields: [ipAddress], references: [ip], onDelete: SetNull)
+  ipAddress     String?
+  UserAgentCon  UserAgent?    @relation(fields: [userAgent], references: [agent], onDelete: SetNull)
+  userAgent     String?
+  
+  // attributes
+  statusCode    Int         @default(200)
+  method        HTTPMethod
+  responseTime  Int
+  createdAt     DateTime    @default(now())
+
+  @@index([userId])
+  @@index([endpointPath])
+  @@index([statusCode])
+}
+
+model IpAddress {
+  ip        String      @id
+  country   String      @default("")
+  city      String      @default("")
+  latitude  Float       @default(0)
+  longitude Float       @default(0)
+  isp       String      @default("")
+  isVPN     Boolean     @default(false)
+  isCrawler Boolean     @default(false)
+
+  activity  UserHistory[]
+  logs      AuditLog[]
+}
+
+model UserAgent {
+  agent           String    @id
+  browserName     String    @default("")
+  browserVersion  String    @default("")
+  osName          String    @default("")
+  osVersion       String    @default("")
+  isBot           Boolean   @default(false)
+
+  activity        UserHistory[]
+  logs            AuditLog[]
+}
+
+enum AuditLogResourceType {
+  USER
+  SYSTEM
+  SESSION
+}
+
+
+enum AuditLogEventName {
+  USER_REGISTERED
+  USER_LOGIN
+  USER_UPDATE
+  USER_TOKEN_REFRESH
+  LISTENER_UPDATED
+  LISTENER_ADDED
+  LISTENER_DELETED
+}
+
+model AuditLogNames {
+  name          AuditLogEventName        @id
+  resourceType  AuditLogResourceType
+  displayName   String?
+  logs          AuditLog[]
+  subscriptions AuditLogEventSubscription[]
+}
+
+model AuditLog {
+  id           String         @id @default(cuid())
+  user         User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId       String?
+  event        AuditLogNames  @relation(fields: [eventId], references: [name], onDelete: Cascade)
+  eventId      AuditLogEventName
+  message      String?        @db.LongText
+  resourceId   String?
+  success      Boolean
+  ipCon        IpAddress?     @relation(fields: [ipAddress], references: [ip], onDelete: SetNull)
+  ipAddress    String?
+  userAgentCon UserAgent?     @relation(fields: [userAgent], references: [agent], onDelete: SetNull)
+  userAgent    String?
+  createdAt    DateTime       @default(now())
+
+  @@index([eventId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum ListenerType {
+  WEBHOOK
+  NOTIFICATION
+}
+
+model AuditLogListener {
+  id          String        @id @default(cuid())
+  admin       User          @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  adminId     String
+  name        String
+  enabled     Boolean        @default(true)
+  type        ListenerType
+  targetUrl   String?
+  events      AuditLogEventSubscription[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([adminId])
+}
+
+model AuditLogEventSubscription {
+  id           String           @id @default(cuid())
+  listener     AuditLogListener @relation(fields: [listenerId], references: [id], onDelete: Cascade)
+  listenerId   String
+  event        AuditLogNames    @relation(fields: [eventId], references: [name], onDelete: Cascade)
+  eventId      AuditLogEventName
+
+  @@unique([listenerId, eventId])
+  @@index([eventId])
+}
