@@ -1,58 +1,90 @@
 <h1 align="center">
   <br>
-  API Server
+  Egglord API Server
   <br>
 </h1>
 
-<h3 align=center>The API server that powers Egglord.</h3>
+<h3 align="center">The API platform and web dashboard that power Egglord.</h3>
 
+<div align="center">
 
-<div align=center>
+[![Discord](https://img.shields.io/discord/658113349384667198.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/8g6zUQu)
 
- [![Discord](https://img.shields.io/discord/658113349384667198.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/8g6zUQu)
-  
 </div>
 
 <p align="center">
   <a href="#about">About</a>
   •
-  <a href="#Features">Features</a>
-  •
-  <a href="https://github.com/Egglord-Discord-Bot/API-server/blob/master/docs/INSTALLATION_GUIDE.md">Installation</a>
+  <a href="#features">Features</a>
   •
   <a href="#license">License</a>
 </p>
 
-## ❓ About
+## About
 
-This API server is used by Egglord to allow for a multitude of different features allowing the load to be directed to the server while Egglord runs to keep your server alive.
+Egglord API Server is a two-part platform consisting of a TypeScript API backend and a Next.js web dashboard.
 
-If you liked this repository, feel free to leave a star ⭐ to help promote Egglord!
+The backend provides authenticated REST endpoints, rate limiting, API usage tracking, real-time Socket.IO communication, image generation, social and game integrations, and NSFW detection. The frontend provides the documentation, account settings, notifications, Discord authentication, API key management, and administrator tools.
 
-## ❗ Features
+If you like this repository, feel free to leave a star ⭐ to help support Egglord.
 
-4 Categories:
-* Games
-    * Searches for the game stats on players
-* Images
-    * Image manipulation
-* Misc
-    * Random advice, pokemon and get a screenshot of a page.
-* NSFW
-    * Display NSFW images
-    * Check if an image is NSFW or not
+## Features
 
+<table align="center">
+  <tr>
+    <td>
+      <h3  align="center" valign="middle">Games</h3>
+      <ul>
+        <li>Fortnite player statistics</li>
+        <li>Minecraft server status</li>
+        <li>Rainbow Six Siege statistics</li>
+        <li>League of Legends statistics</li>
+      </ul>
+    </td>
+    <td>
+      <h3  align="center" valign="middle">Images &amp; Media</h3>
+      <ul>
+        <li>Image effects and meme templates</li>
+        <li>QR code generation</li>
+        <li>URL and multipart image uploads</li>
+        <li>NSFW classification and image feeds</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3  align="center" valign="middle">Information &amp; Social</h3>
+      <ul>
+        <li>Weather, places, and translation</li>
+        <li>Lyrics, radio, npm, and definitions</li>
+        <li>Discord, GitHub, and Reddit</li>
+        <li>Steam and Twitch</li>
+      </ul>
+    </td>
+    <td>
+      <h3  align="center" valign="middle">Administration</h3>
+      <ul>
+        <li>User, session, and API key management</li>
+        <li>Endpoint and request history</li>
+        <li>Audit logs and system tools</li>
+        <li>Real-time notifications and Reddit OAuth</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-## 📝 To-Do
+## Technology
 
-The API server has a finished state, meaning once the following has been finished, it's complete:
-  * Finish endpoints.
+- **Backend:** Node.js, Express 5, TypeScript, Prisma 7, MySQL, Socket.IO
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
+- **Authentication:** Better Auth with Discord OAuth
+- **Database:** MySQL with Prisma migrations
 
-## 🖥️The other projects
- * [Egglord Bot](https://github.com/Spiderjockey02/Discord-Bot) - The main bot.
- * [Auto poster](https://github.com/Spiderjockey02/auto-poster-and-notifications) - Allows your users to get notified when you post on another social media. (Youtube, twitch, twitter, reddit etc)
+## Other Projects
 
-## 📖 License
+- [Egglord Bot](https://github.com/Spiderjockey02/Discord-Bot) - The main Discord bot
+- [Auto Poster](https://github.com/Egglord-Discord-Bot/auto-poster-and-notifications) - Social media posting and notifications
 
-Released under the [Apache License 2.0](https://github.com/Egglord-Discord-Bot/API-server/blob/master/docs/LICENSE) license.
+## License
 
+Released under the [Apache License 2.0](https://github.com/Egglord-Discord-Bot/API-server/blob/master/docs/LICENSE).
