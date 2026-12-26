@@ -1,5 +1,7 @@
+import type { RedditPostData } from '@/types/services/Reddit';
+
 export class RedditPost {
-	constructor(data: any) {
+	constructor(data: RedditPostData) {
 		this.title = data.title || '';
 		this.url = data.url || '';
 		this.thumbnail = data.thumbnail == 'self' ? null : data.thumbnail;
