@@ -1,11 +1,9 @@
+import type { HTTPStripped, MySQLConnectionOptions } from '@/types';
+import { skip } from '@prisma/client/runtime/client';
 import { readdirSync, statSync } from 'fs';
 import { join, parse, sep } from 'path';
-import type { Request } from 'express';
-import { decode } from 'next-auth/jwt';
-import type { JWT } from 'next-auth/jwt';
-
-type LabelEnum = { [key: string]: JWT }
-const sessionStore: LabelEnum = {};
+import CONSTANTS from './CONSTANTS';
+import axios from 'axios';
 
 interface FileOptions {
 	path: string,
@@ -69,46 +67,117 @@ export default class Utils {
 	public static randomInteger = (num1: number, num2 = 1) => Math.floor(Math.random() * num1) + num2;
 
 	/**
-		* Get the requestee's session
-		* @param {string} req The Request
-		* @returns The session if there is one
+ * Parses a MySQL connection string into its components.
+ * @param {string | undefined} connectionString mysql://username:password@host:port/database
+ * @returns {MySQLConnectionOptions} An object containing the parsed components.
+ */
+	public static parseMySQLConnectionString(connectionString: string | undefined): MySQLConnectionOptions {
+		if (!connectionString) throw new Error('DATABASE_URL is not defined.');
+
+		const regex = /^mysql:\/\/([^:]+):([^/]+)@([^/:]+):(\d+)\/(.+)$/;
+		const match = connectionString.match(regex);
+		if (!match) throw new Error('Invalid MySQL connection string format');
+
+		// Destructure the matched query and ensure nothing is missing
+		const [, username, password, host, port, database] = match;
+		if (!username || !password || !host || !port || !database) throw new Error('Invalid MySQL connection string format');
+
+		return { username, password, host, database, port: parseInt(port, 10) };
+	}
+
+	/**
+		* Retrieves the client's IP address from the request headers or socket.
+		* @param {HTTPStripped} req The incoming request object.
+		* @returns {string} The client's IP address.
 	*/
-	public static async getSession(req: Request): Promise<JWT | null> {
-		if (req.headers.cookie == undefined) return null;
+	public static getIP(req: HTTPStripped): string {
+		// Regular expression to validate IPv4 and IPv6 addresses
+		const normalizeIP = (ip: string): string => {
+			if (ip.startsWith('::ffff:')) return ip.substring(7);
+			if (ip.startsWith('[') && ip.endsWith(']')) return ip.slice(1, -1);
+			return ip;
+		};
 
-		// get Session token from cookies
-		const cookies: string[] = req.headers['cookie'].split('; ');
-		const parsedcookies = cookies.map((i: string) => i.split('='));
+		if (req.headers) {
+			const ipHeaderNames = ['x-client-ip', 'cf-connecting-ip', 'fastly-client-ip', 'true-client-ip', 'x-real-ip', 'x-cluster-client-ip', 'x-forwarded-for', 'forwarded-for', 'forwarded'];
 
-		// Get session token (Could be secure or not so check both)
-		let sessionToken = parsedcookies.find(i => i[0] == '__Secure-next-auth.session-token')?.[1];
-		if (sessionToken == null) sessionToken = parsedcookies.find(i => i[0] == 'next-auth.session-token')?.[1];
-		if (!sessionToken) return null;
+			for (const headerName of ipHeaderNames) {
+				const rawHeaderValue = req.headers[headerName];
+
+				const headerValue = typeof rawHeaderValue === 'string' ? rawHeaderValue : Array.isArray(rawHeaderValue) ? rawHeaderValue[0] : undefined;
+				if (!headerValue) continue;
+
+				const ipAddress = headerValue.split(',')[0]?.trim();
+				if (!ipAddress) continue;
+
+				if (CONSTANTS.ipRegex.test(ipAddress)) {
+					return normalizeIP(ipAddress);
+				}
+			}
+		}
+
+		// Remote address fallback
+		const remote = req.socket?.remoteAddress;
+		if (remote && CONSTANTS.ipRegex.test(remote)) return normalizeIP(remote);
+		return normalizeIP(`${req.ip}`);
+	}
+
+	public static getNpmPackageName(value: string): string {
+		if (!value.startsWith('http://') && !value.startsWith('https://')) return value;
 
 		try {
-			const session = await decode({ token: sessionToken, secret: process.env.sessionSecret as string });
-			if (session == null) return null;
-			sessionStore[sessionToken] = session;
-			return session;
-		} catch (err) {
-			console.log(err);
-			return null;
+			const url = new URL(value);
+			if (url.protocol !== 'https:' || !['npmjs.com', 'www.npmjs.com'].includes(url.hostname)) return value;
+
+			const segments = url.pathname.split('/').filter(Boolean);
+			if (segments[0] !== 'package' || segments.length < 2 || segments.length > 3) return value;
+
+			return segments.slice(1).map(segment => decodeURIComponent(segment)).join('/');
+		} catch {
+			return value;
 		}
 	}
 
-	public static parseMySQLConnectionString(connectionString: string) {
-		const regex = /^mysql:\/\/([^:]+):([^/]+)@([^/:]+):(\d+)\/(.+)$/;
-		const match = connectionString.match(regex);
+	/**
+		* Sanitizes an object by converting BigInt values to Numbers.
+		* @param {unknown} obj The object to sanitize.
+		* @returns {unknown} The sanitized object.
+	*/
+	public static sanitiseObject(obj: unknown): unknown {
+		return JSON.parse(JSON.stringify(obj, (_, value: unknown) =>
+			typeof value === 'bigint' ? value.toString() : value,
+		));
+	}
 
-		if (!match) throw new Error('Invalid MySQL connection string format');
-		const [, username, password, host, port, database] = match;
+	public static skipUndefined = <T>(value: T | undefined): T | typeof skip => value === undefined ? skip : value;
 
-		return {
-			username,
-			password,
-			host,
-			port: parseInt(port, 10),
-			database,
-		};
+	public static async fetchImageBufferFromURL(parsedURL: string) {
+	// Only allow HTTPS
+		const url = new URL(parsedURL);
+		if (url.protocol !== 'https:') throw 'Invalid image URL protocol.';
+
+		// Fetch image buffer
+		const response = await axios.get<ArrayBuffer>(url.href, {
+			responseType: 'arraybuffer',
+			timeout: 10_000,
+			maxContentLength: CONSTANTS.MAX_IMAGE_SIZE,
+			maxBodyLength: CONSTANTS.MAX_IMAGE_SIZE,
+			maxRedirects: 0,
+			validateStatus: status => status === 200,
+			headers: {
+				'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36',
+			},
+		});
+
+		// Validate the response MIME type.
+		const rawContentType: unknown = response.headers['content-type'];
+		const contentType = typeof rawContentType === 'string' ? rawContentType.split(';')[0]?.trim().toLowerCase() : undefined;
+		if (!contentType || !CONSTANTS.ALLOWED_CONTENT_TYPES.includes(contentType)) throw 'Unsupported image format.';
+
+		// Validate image buffer size
+		const imageBuffer = Buffer.from(response.data);
+		if (imageBuffer.length > CONSTANTS.MAX_IMAGE_SIZE) throw 'Image exceeds maximum permitted size.';
+
+		return imageBuffer;
 	}
 }

@@ -1,92 +1,73 @@
 import type { Response } from 'express';
+import CONSTANTS from './CONSTANTS';
 
-export default class Error {
-	/**
-		* Tell the requestee they are missing a query parameter.
-		* @param {Response} res The response to the requestee
-		* @param {string} query The query that is missing
-		* @returns Response
-	*/
-	public static MissingQuery(res: Response, query: string) {
-		return res
-			.status(412)
-			.json({ error: `Missing query parameter: ${query}` });
-	}
-
-	/**
-		* Tell the requestee they have an incorrect type for a query parameter.
-		* @param {Response} res The response to the requestee
-		* @param {string} query The query that is the incorrect type
-		* @param {string} type The type the query should be
-		* @returns Response
-	*/
-	public static IncorrectType(res: Response, query: string, type: string) {
-		return res
-			.status(412)
-			.json({ error: `Query parameter: ${query} must be type ${type}` });
-	}
-
-	/**
-		* Tell the requestee their query parameter is out of range.
-		* @param {Response} res The response to the requestee
-		* @param {string} query The query that is not in the required range
-		* @param {Array<Number>} values The 2 numbers the query should be inbetween
-		* @returns Response
-	*/
-	public static InvalidRange(res: Response, query: string, values: number[]) {
-		return res
-			.status(412)
-			.json({ error: `Query parameter: ${query} must be inbetween ${values[0]} and ${values[1]}` });
-	}
-
-	/**
-		* Tell the requestee their query parameter is not included in the given list.
-		* @param {Response} res The response to the requestee
-		* @param {string} query The query that is not in the required range
-		* @param {Array<Number | string>} values The list of strings or numbers the query should be.
-		* @returns Response
-	*/
-	public static InvalidValue(res: Response, query: string, values: Array<string | number>) {
-		return res
-			.status(412)
-			.json({ error: `Query parameter: ${query} must be either: ${values.join(' or ')}` });
-	}
-
-	/**
-		* Tell the requestee they are missing something in their body request.
-		* @param {Response} res The response to the requestee
-		* @param {string} query The body key that is incorrect or missing
-		* @param {string} type The type the key should be.
-		* @returns Response
-	*/
-	public static MissingFromBody(res: Response, query: string, type: string) {
-		return res
-			.status(412)
-			.json({ error: `Request body property: ${query} is missing or not type: ${type}.` });
-	}
-
+export default class APIError {
 	/**
 		* Tell the requestee an error occured.
 		* @param {Response} res The response to the requestee
 		* @param {string} errMsg The error message
-		* @returns Response
 	*/
 	public static GenericError(res: Response, errMsg: string) {
-		return res
+		res
 			.status(500)
-			.json({ error: `${errMsg} If this error keeps occurring, please contact support.` });
+			.json({ error: `${errMsg} If this error keeps occurring, please contact support.`, code: 'GENERIC' });
 	}
 
 	/**
-		* Tell the requestee the path is invalid.
+		* Tell the requestee they do not have permission to access the endpoint.
 		* @param {Response} res The response to the requestee
-		* @param {string} endpoint The endpoint that doesn't exist
-		* @returns Response
 	*/
-	public static MissingEndpoint(res: Response, endpoint: string) {
-		return res
+	public static InvalidSession(res: Response) {
+		res
+			.status(403)
+			.json({ error: CONSTANTS.ERRORS.INVALID_SESSION, code: 'INVALID_SESSION' });
+	}
+
+	/**
+		* Tell the requestee they do not have permission to access the endpoint.
+		* @param {Response} res The response to the requestee
+	*/
+	public static InvalidAccess(res: Response) {
+		res
+			.status(401)
+			.json({ error: CONSTANTS.ERRORS.INVALID_ACCESS, code: 'INVALID_ACCESS' });
+	}
+
+	/**
+		* Tell the requestee the requested data doesn't exists
+		* @param {Response} res The response to the requestee
+	*/
+	public static MissingEndpoint(res: Response) {
+		res
 			.status(404)
-			.json({ error: `${endpoint} is not a valid endpoint.` });
+			.json({ error: CONSTANTS.ERRORS.MISSING_RESOURCE, code: 'MISSING_RESOURCE' });
+	}
+
+	/**
+		* Tell the requestee their query is invalid
+		* @param {Response} res The response to the requestee
+		* @param {$ZodIssue[]} errors The error message
+	*/
+	public static IncorrectQuery(res: Response, errors: {message: string}[]) {
+		const issue = errors.at(0);
+		if (!issue) return res.status(412).json({ error: 'Unknown validation error.', code: 'INCORRECT_QUERY' });
+
+		return res.status(412).json({ error: issue.message, code: 'INCORRECT_QUERY' });
+	}
+
+	/**
+	  * Tell the requestee they are being rate limited
+	  * @param {Response} res The response to the requestee
+	*/
+	public static RateLimited(res: Response, retryAfter?: number, global?: boolean) {
+		res
+			.status(429)
+			.json({
+				error: CONSTANTS.ERRORS.RATELIMITED,
+				code: 'RATELIMITED',
+				...(retryAfter !== undefined ? { retry_after: retryAfter } : {}),
+				...(global !== undefined ? { global } : {}),
+			});
 	}
 
 	/**
@@ -96,51 +77,17 @@ export default class Error {
 	*/
 	public static DisabledEndpoint(res: Response) {
 		return res
-			.status(506)
-			.json({ error: 'This endpoint is currently disabled.' });
+			.status(423)
+			.json({ error: CONSTANTS.ERRORS.BLOCKED_ENDPOINT, code: 'BLOCKED_ENDPOINT' });
 	}
 
 	/**
-		* Tell the requestee they do not have permission to access the endpoint.
+		* Tell the requestee the requested data doesn't exists
 		* @param {Response} res The response to the requestee
-		* @returns Response
 	*/
-	public static MissingAccess(res: Response) {
-		return res
-			.status(403)
-			.json({ error: 'You are not authorised to use this endpoint' });
-	}
-
-	/**
-		* Tell the requestee they are likely not logged in.
-		* @param {Response} res The response to the requestee
-		* @returns Response
-	*/
-	public static Unauthorized(res: Response) {
-		return res
-			.status(401)
-			.json({ error: 'You are unauthorized to access this endpoint' });
-	}
-
-	/**
-		* Tell the requestee they are currently globally rate limited.
-		* @param {Response} res The response to the requestee
-		* @returns Response
-	*/
-	public static GlobalRateLimit(res: Response) {
-		return res
-			.status(429)
-			.json({ error: 'You are globally rate-limited.' });
-	}
-
-	/**
-		* Tell the requestee they are currently rate limited on that endpoint.
-		* @param {Response} res The response to the requestee
-		* @returns Response
-	*/
-	public static RateLimited(res: Response) {
-		return res
-			.status(429)
-			.json({ error: 'You are rate-limited on this endpoint.' });
+	public static MissingResource(res: Response) {
+		res
+			.status(404)
+			.json({ error: CONSTANTS.ERRORS.MISSING_RESOURCE, code: 'MISSING_RESOURCE' });
 	}
 }
