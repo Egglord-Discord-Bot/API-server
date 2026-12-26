@@ -1,0 +1,20 @@
+# Logs
+src/utils/logs
+
+# Prisma
+prisma/migrations/
+prisma/backups/
+prisma/database-export/
+src/types/generated/
+!prisma/backups/README.md
+
+# misc
+package-lock.json
+node_modules/
+dist/
+.env
+build/
+
+## Assets
+/src/assets/GeoLite2-ASN.mmdb
+/src/assets/GeoLite2-City.mmdb

@@ -1,8 +1,0 @@
-node_modules
-*.traineddata
-/backend/dist
-/backend/prisma/migrations
-/backend/src/utils/logs
-.env
-/frontend/.next
-/backend/backups
