@@ -1,0 +1,10 @@
+datasource db {
+  provider = "mysql"
+}
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/types/generated"
+
+  previewFeatures = ["strictUndefinedChecks"]
+}

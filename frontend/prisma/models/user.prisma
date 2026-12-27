@@ -1,0 +1,102 @@
+enum Role {
+	USER
+	ADMIN
+	PREMIUM
+	BLOCK
+}
+
+model User {
+	id 							String 		@id
+	name						String
+	email						String 		@unique
+	emailVerified 	Boolean
+	image 					String?
+	createdAt				DateTime	@default(now())
+	updatedAt				DateTime	@updatedAt
+
+	role          	Role			@default(USER)
+	key          		Apikey?
+	accounts      	Account[]
+	sessions      	Session[]
+	history       	UserHistory[]
+	notifications 	Notification[]
+	logs          	AuditLog[]
+  auditListeners	AuditLogListener[]
+}
+
+model Account {
+	id										String		@id
+	user 									User 			@relation(fields: [userId], references: [id])
+	userId 								String
+	accountId 						String
+	providerId 						String
+	accessToken 					String?		@db.Text
+	refreshToken 					String?		@db.Text
+	accessTokenExpiresAt 	DateTime?
+	refreshTokenExpiresAt DateTime? 
+	scope 								String?
+	idToken 							String?
+	password 							String?
+	createdAt 						DateTime	@default(now())
+	updatedAt 						DateTime	@updatedAt
+
+	@@index([userId])
+  @@index([providerId(length: 191)])
+  @@index([accountId(length: 191)])
+  @@map("account")
+}
+
+model Session {
+	id 				String		@id
+	user 			User			@relation(fields: [userId], references: [id])
+	userId 		String
+	token 		String
+	expiresAt DateTime
+	ipAddress String?
+	userAgent String?
+	createdAt DateTime	@default(now())
+	updatedAt DateTime	@updatedAt
+
+	@@unique([token])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+
+}
+
+model Verification {
+	id 					String		@id
+	identifier 	String
+	value 			String		@db.VarChar(500)
+	expiresAt 	DateTime 
+	createdAt 	DateTime	@default(now())
+	updatedAt 	DateTime	@updatedAt
+
+	@@index([identifier])
+  @@index([expiresAt])
+}
+
+model Apikey {
+	id 				String		@id 		@default(cuid(2))
+	key 			String		@unique
+	enabled		Boolean?
+
+	user 			User			@relation(fields: [userId], references: [id])
+	userId 		String		@unique
+	createdAt DateTime	@default(now())
+	updatedAt DateTime	@updatedAt
+	@@map("apikey")
+}
+
+model Notification {
+  id          String    @id             @default(cuid())
+  createdAt   DateTime  @default(now())
+  text        String    @db.LongText
+  title       String
+  url         String?
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
