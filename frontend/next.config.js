@@ -2,13 +2,19 @@ const nextConfig = {
 	reactStrictMode: true,
 	poweredByHeader: false,
 	images: {
-		domains: ['cdn.discordapp.com'],
+		remotePatterns: [
+			{
+				protocol: 'https',
+				hostname: 'cdn.discordapp.com',
+			},
+		],
 	},
+	allowedDevOrigins: ['192.168.0.50'],
 	rewrites: async () => {
 		return [
 			{
-				source: '/api/:path((?!auth).*)',
-				destination: `${process.env.BACKEND_URL}api/:path*`,
+				source: '/api/:path((?!auth|admin/reddit).*)',
+				destination: `${process.env.NEXT_PUBLIC_BACKEND_URL}api/:path*`,
 			},
 		];
 	},

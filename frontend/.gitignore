@@ -1,0 +1,12 @@
+# Prisma
+prisma/migrations/
+prisma/backups/
+src/types/generated/
+!prisma/backups/README.md
+
+#misc
+package-lock.json
+node_modules/
+dist/
+.env
+.next
