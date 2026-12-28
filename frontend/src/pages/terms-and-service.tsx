@@ -1,5 +1,5 @@
+import { authClient } from '@/auth/client';
 import MainLayout from '@/layouts/Main';
-import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 
 interface Props {
@@ -7,8 +7,7 @@ interface Props {
 }
 
 export default function TermsServices({ domain }: Props) {
-	const { data: session, status } = useSession();
-	if (status == 'loading') return null;
+	const { data: session } = authClient.useSession();
 
 	return (
 		<MainLayout user={session?.user}>
@@ -49,5 +48,5 @@ export default function TermsServices({ domain }: Props) {
 }
 
 export async function getServerSideProps() {
-	return { props: { domain: process.env.NEXTAUTH_URL } };
+	return { props: { domain: process.env.BETTER_AUTH_URL } };
 }

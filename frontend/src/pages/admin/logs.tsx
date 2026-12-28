@@ -1,142 +1,96 @@
-import { ErrorAlert } from '@/components';
-import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import AdminManageLogListenersCard from '@/components/Cards/Admin/ManageLogListenersCard';
+import { Row, Col, InfoPill, Card, PieChart } from '@egglord-discord-bot/components';
+import AdminListAuditLogsCard from '@/components/Cards/Admin/ListAuditLogsCard';
+import AuditLogActivityChart from '@/components/Graphs/AuditLogActivityChart';
+import ListLogsCard from '@/components/Cards/Admin/ListLogsCard';
+import { useQuery, queryOptions } from '@tanstack/react-query';
+import { faDownload } from '@fortawesome/free-solid-svg-icons';
+import { AuthenticatedPageProps } from '@/types/pages';
+import { fromNodeHeaders } from 'better-auth/node';
+import { sanitiseObject } from '@/utils/functions';
+import { GetServerSidePropsContext } from 'next';
 import AdminLayout from '@/layouts/Admin';
+import { auth } from '@/auth/server';
+import { useEffect } from 'react';
+import API from '@/services';
 
-import type { GetServerSidePropsContext } from 'next';
-import type { SyntheticEvent } from 'react';
-
-interface Props {
-  error: string
-  logFiles: Array<string>
-}
-
-export default function AdminEndpoints({ error, logFiles }: Props) {
-	const { data: session, status } = useSession();
-	const [logContent, setLogContent] = useState<Array<string>>(['']);
-	const [activeLog, setActiveLog] = useState<string>('');
-	if (status == 'loading' || session == null) return null;
-
-	// Format log files so latest is top
-	const logFileNames = logFiles.sort((a, b) => {
-		const extractNameA = a.match(/[0-9]{4}.[0-9]{2}.[0-9]{2}/g)?.[0];
-		const extractNameB = b.match(/[0-9]{4}.[0-9]{2}.[0-9]{2}/g)?.[0];
-		return new Date(extractNameB ?? '').getTime() - new Date(extractNameA ?? '').getTime();
+export default function AdminEndpoints({ user }: AuthenticatedPageProps) {
+	const { data, isLoading, error } = useQuery({
+		queryKey: ['adminUser'],
+		queryFn: async ({ signal }) => Promise.all([API.ADMIN.LOGS.fetchAll(signal), API.ADMIN.LOGS.fetchTypes(signal)]),
+		...queryOptions,
 	});
 
-	// Update the log file content, so admin can check content of logs
-	async function updateLogFileContent(e: SyntheticEvent) {
-		const el = e.target as HTMLButtonElement;
-		const fileName = el.innerHTML;
-
-		try {
-			const res = await fetch(`/api/session/admin/logs/file?name=${fileName}`, {
-				method: 'get',
-				headers: {
-					'Accept': 'application/json',
-					'Content-Type': 'application/json',
-				},
-			});
-			const { file } = await res.json();
-			setLogContent(file.reverse());
-		} catch (err) {
-			console.log(err);
-			setLogContent(['']);
-		}
-		setActiveLog(fileName);
-	}
-
-	// Update log file content type (INFO, DEBUG etc)
-	async function updateViewContentType(e: SyntheticEvent) {
-		const el = e.target as HTMLSelectElement;
-
-		// Fetch logs
-		const res = await fetch(`/api/session/admin/logs/file?name=${activeLog}`, {
-			method: 'get',
-			headers: {
-				'Accept': 'application/json',
-				'Content-Type': 'application/json',
-			},
-		});
-
-		// Get text from file and format it
-		const { file } = await res.json() as { file: Array<string> };
-		if (el.value == 'ALL') return setLogContent(file.reverse());
-		setLogContent(file.reverse().filter(line => line.substring(13).startsWith(el.value)));
-	}
+	const mostPopularEventType = Object.entries(data?.[1].resourceTypes ?? {}).sort((a, b) => a[1] - b[1])[0]?.[0];
+	const successRatesPercent = data ? ((data[1].successRates.true / (data[1].successRates.true + data[1].successRates.false)) * 100).toFixed(2) : '0';
 
 	return (
-		<AdminLayout user={session.user}>
-			<div className="container-fluid" style={{ overflowY: 'scroll', maxHeight: 'calc(100vh - 64px)' }}>
-				{error && (
-					<ErrorAlert text={error} />
-				)}
-				<div className="d-sm-flex align-items-center justify-content-between mb-4">
-					<h1 className="h3 mb-0 text-gray-800">Logs Dashboard</h1>
+		<AdminLayout user={user} tabName="Admin Logs Dashboard">
+			<div className="container-fluid">
+				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
+					<h1 className="text-2xl font-semibold text-gray-900">
+					Admin Logs Dashboard
+					</h1>
 				</div>
-				<div className="row">
-					<div className="col-lg-4" >
-						<div className="card shadow mb-4">
-							<div className="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-								<h5 className="m-0 fw-bold text-primary">Log files</h5>
-							</div>
-							<div className="card-body table-responsive" style={{ overflowY: 'scroll', maxHeight: '75vh', minHeight: '75vh' }}>
-								<table className="table">
-									<tbody>
-										{logFileNames.map(name => (
-											<tr key={logFileNames.indexOf(name)}>
-												<th>
-													<button className={`btn ${activeLog == name ? 'active' : ''}` } onClick={(e) => updateLogFileContent(e)}>{name}</button>
-												</th>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
-					<div className="col-lg-8">
-						<div className="card shadow mb-4">
-							<div className="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-								<h4 className="m-0 font-weight-bold text-primary">Log content</h4>
-								<div className="input-group mb-3" style={{ maxWidth: '30%', minWidth: '30%', padding: 0 }}>
-									<label className="input-group-text" htmlFor="inputGroupSelect01">Log type</label>
-									<select className="form-select" id="inputGroupSelect01" aria-label="Default select example" onChange={(e) => updateViewContentType(e)}>
-										<option selected value="ALL">All</option>
-										<option value="DEBUG">Debug</option>
-										<option value="INFO">Info</option>
-										<option value="WARN">Warn</option>
-										<option value="ERROR">Error</option>
-										<option value="FATAL">Fatal</option>
-									</select>
-								</div>
-							</div>
-							<div className="card-body" style={{ overflowY: 'scroll', maxHeight: '75vh', minHeight: '75vh' }}>
-								{logContent.map(line => (
-									<div key={logContent.indexOf(line)}>{line}</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+				<Row>
+					<Col xl={4} md={6} className='mb-4'>
+						<InfoPill title="Total events" text={data?.[0].total ?? '0'} icon={faDownload} isLoading={isLoading} />
+					</Col>
+					<Col xl={4} md={6} className='mb-4'>
+						<InfoPill title="Success rate" text={`${successRatesPercent}%`} icon={faDownload} isLoading={isLoading} />
+					</Col>
+					<Col xl={4} md={6} className='mb-4'>
+						<InfoPill title="Most popular event" text={mostPopularEventType ?? 'Unknown'} icon={faDownload} isLoading={isLoading} />
+					</Col>
+				</Row>
+				<AuditLogActivityChart />
+				<Row>
+					<Col lg={8} className='mb-4'>
+						<AdminManageLogListenersCard />
+					</Col>
+					<Col lg={4} className='mb-4'>
+						<Card>
+							<Card.Header>
+								<Card.Title>Event Distribution</Card.Title>
+							</Card.Header>
+							<Card.Body>
+								{error ?
+									<div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+										{error.message}
+									</div>
+									: <PieChart data={data?.[1].resourceTypes ?? {}} />
+								}
+							</Card.Body>
+						</Card>
+					</Col>
+				</Row>
+				<AdminListAuditLogsCard />
+				<ListLogsCard />
 			</div>
 		</AdminLayout>
 	);
 }
 
-// Fetch endpoints
-export async function getServerSideProps(ctx: GetServerSidePropsContext) {
-	try {
-		const res = await fetch(`${process.env.BACKEND_URL}api/session/admin/logs`, {
-			method: 'get',
-			headers: {
-				'cookie': ctx.req.headers.cookie as string,
+export async function getServerSideProps(context: GetServerSidePropsContext) {
+	// Check is user is logged in
+	const data = await auth.api.getSession({ headers: fromNodeHeaders(context.req.headers) });
+	if (data?.user == null) {
+		return {
+			redirect: {
+				destination: '/login',
+				permanent: false,
 			},
-		});
-
-		const { files } = await res.json();
-		return { props: { logFiles: files } };
-	} catch (err) {
-		return { props: { logFiles: [], error: 'API server currently unavailable' } };
+		};
 	}
+
+	if (data.user.role !== 'ADMIN') {
+		return {
+			redirect: {
+				destination: '/settings',
+				permanent: false,
+			},
+		};
+	}
+
+	return { props: { user: sanitiseObject(data.user) } };
 }

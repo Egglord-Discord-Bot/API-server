@@ -1,11 +1,9 @@
-import MainLayout from '../layouts/Main';
-
+import { authClient } from '@/auth/client';
+import MainLayout from '@/layouts/Main';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
 
 export default function FourZeroFour() {
-	const { data: session, status } = useSession();
-	if (status == 'loading') return null;
+	const { data: session } = authClient.useSession();
 
 	return (
 		<MainLayout user={session?.user}>

@@ -6,7 +6,7 @@ function generateSiteMap() {
     ${['', 'docs', 'generate', 'privacy-policy', 'terms-and-service'].map(path => (
 		 `
        <url>
-           <loc>${process.env.NEXTAUTH_URL}${path}</loc>
+		   <loc>${process.env.BETTER_AUTH_URL}${path}</loc>
            <changefreq>weekly</changefreq>
            <priority>0.5</priority>
        </url>
