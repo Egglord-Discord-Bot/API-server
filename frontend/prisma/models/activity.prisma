@@ -70,15 +70,26 @@ model UserAgent {
   logs            AuditLog[]
 }
 
+enum AuditLogResourceType {
+  USER
+  SYSTEM
+  SESSION
+}
+
+
 enum AuditLogEventName {
   USER_REGISTERED
   USER_LOGIN
   USER_UPDATE
   USER_TOKEN_REFRESH
+  LISTENER_UPDATED
+  LISTENER_ADDED
+  LISTENER_DELETED
 }
 
 model AuditLogNames {
   name          AuditLogEventName        @id
+  resourceType  AuditLogResourceType
   displayName   String?
   logs          AuditLog[]
   subscriptions AuditLogEventSubscription[]

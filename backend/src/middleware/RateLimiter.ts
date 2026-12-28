@@ -34,11 +34,13 @@ export default class RateLimit {
 	*/
 	async checkRateLimit(req: CustomRequest, res: CustomResponse, next: NextFunction) {
 		if (req.originalUrl.split('?')[0]!.startsWith('/socket.io/')) return next();
-
 		this._saveRequest(req, res);
 
-		// Get endpoint
+		// Get user
 		const user = await this._getUser(req);
+		if (user == null) return Error.InvalidAccess(res);
+
+		// Get endpoint
 		const endpointUrl = req.originalUrl.split('?')[0]!;
 		const endpoint = await this.client.endpoints.fetchByPath(endpointUrl);
 		if (endpoint == null) return Error.MissingEndpoint(res);
@@ -62,7 +64,19 @@ export default class RateLimit {
 			const globalLimit = user?.role === 'PREMIUM' ? this.globalRatelimits.PREMIUM : this.globalRatelimits.USER;
 
 			this._cleanupRequestWindows(now);
-			if (!this._isWithinLimit(endpointKey, endpoint.maxRequests, endpoint.maxRequestsPer, now) || !this._isWithinLimit(globalKey, globalLimit, 60_000, now)) return Error.RateLimited(res);
+			if (!this._isWithinLimit(endpointKey, endpoint.maxRequests, endpoint.maxRequestsPer, now) || !this._isWithinLimit(globalKey, globalLimit, 60_000, now)) {
+				await this.client.AuditLogManager.create({
+					eventName: 'RATE_LIMIT_ABUSE',
+					resourceType: 'USER',
+					resourceId: identity,
+					ip: Utils.getIP(req),
+					userAgent: req.headers['user-agent'] || '',
+					success: true,
+					message: 'Rate limit abuse detected.',
+				});
+
+				return Error.RateLimited(res);
+			}
 
 			this._recordRequest(endpointKey, endpoint.maxRequestsPer, now);
 			this._recordRequest(globalKey, 60_000, now);

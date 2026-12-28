@@ -85,6 +85,8 @@ enum AuditLogEventName {
   LISTENER_UPDATED
   LISTENER_ADDED
   LISTENER_DELETED
+  SYSTEM_ONLINE
+  RATE_LIMIT_ABUSE
 }
 
 model AuditLogNames {

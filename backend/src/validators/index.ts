@@ -29,6 +29,8 @@ const auditLogResourceTypes = {
 	[AuditLogEventName.LISTENER_UPDATED]: AuditLogResourceType.SYSTEM,
 	[AuditLogEventName.LISTENER_ADDED]: AuditLogResourceType.SYSTEM,
 	[AuditLogEventName.LISTENER_DELETED]: AuditLogResourceType.SYSTEM,
+	[AuditLogEventName.SYSTEM_ONLINE]: AuditLogResourceType.SYSTEM,
+	[AuditLogEventName.RATE_LIMIT_ABUSE]: AuditLogResourceType.SYSTEM,
 } satisfies Record<AuditLogEventName, AuditLogResourceType>;
 
 export const validateAuditLog = z

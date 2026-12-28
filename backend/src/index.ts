@@ -28,6 +28,7 @@ const io = new Server(server, {
 	},
 });
 
+const start = new Date();
 (async () => {
 	const client = new Client(io);
 	const RateLimiterHandler = new RateLimiter(client);
@@ -109,4 +110,12 @@ const io = new Server(server, {
 	// Run the server on port
 	app.use((_req, res) => APIError.MissingEndpoint(res));
 	server.listen(client.config['PORT'], () => client.logger.ready(`Started on PORT: ${client.config['PORT']}`));
+
+	// Log system online
+	await client.AuditLogManager.create({
+		eventName: 'SYSTEM_ONLINE',
+		resourceType: 'SYSTEM',
+		success: true,
+		message: `System started in ${new Date().getTime() - start.getTime()}ms.`,
+	});
 })();
