@@ -1,18 +1,18 @@
-import { Header, Footer, Navbar } from '../components';
-import type { ReactElement } from 'react';
-import type { User } from '../types/next-auth';
+import type { MainLayoutProps } from '@/types/Components/Layout';
+import HomeNavbar from '@/components/Navbars/HomeNavbar';
+import Footer from '@/components/Navbars/Footer';
+import Head from 'next/head';
 
-interface Props {
-  children: ReactElement
-  user: User | undefined
-}
-
-export default function Main({ children, user }: Props) {
+export default function MainLayout({ children, user, tabName }: MainLayoutProps) {
 	return (
 		<>
-			<Header />
-			<Navbar user={user} />
-		    {children}
+			<HomeNavbar user={user} />
+			<Head>
+				<title>{`${process.env.NEXT_PUBLIC_COMPANY_NAME} - ${tabName}`}</title>
+			</Head>
+			<div>
+				{children}
+			</div>
 			<Footer />
 		</>
 	);
