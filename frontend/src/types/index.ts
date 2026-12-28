@@ -1,17 +1,6 @@
 import type { GetServerSidePropsContext as GSSPC } from 'next';
+import type { Endpoint } from './generated/browser';
 export type GetServerSidePropsContext = GSSPC;
-
-export type Endpoint = {
-  name: string
-  cooldown: number
-  maxRequests: number
-  maxRequestper: number
-  isBlocked: boolean
-  premiumOnly: boolean
-  _count?: {
-    history: number
-  }
-}
 
 export type ResponseCode = {
   code: number
@@ -20,58 +9,41 @@ export type ResponseCode = {
   }
 }
 
-export type UserHistory = {
-  id: number
-  user: string
-  userId: string
-  endpointName: string
-  createdAt: Date
-  statusCode: number
-  responseTime: number
-}
-
-export type EndpointParam = {
-  name: string
+export type ExtendedEndpoint = Endpoint & {
   description: string
-  required: boolean
-  type: 'string' | 'number'
-  // optional data
-  enum?: Array<string>
-  default: number | string
-  minimum: number
-  maximum: number
+	parameters: ParamAPIEndpoint[]
 }
 
-export type EndpointData = {
-  endpoint: string
-  description: string
-  method: string
-  parameters: Array<EndpointParam>
+export type ParamAPIEndpoint = {
+	name: string
+	description: string
+	required: boolean
+	type: 'string' | 'number' | 'file'
+	default?: string | number
+  minimum?: number
+  maximum?: number
+	enum?: Array<string | number>
 }
 
-export interface EndpointExtra extends Endpoint {
-  data?: EndpointData
-}
-
-export type Notifications = {
-  id: string
-  userId: string
-  content: string
-  header: string
-  createdAt: Date
-}
-
-export interface DatabaseUser {
-  id: string
+export interface MySQLConnectionOptions {
   username: string
-  email: string
-  avatar: string
-  token: string
-  createdAt: Date
-  role: 'USER' | 'ADMIN' | 'BLOCK' | 'PREMIUM'
-  locale: string
-  access_token: string
-  _count?: {
-    history: number
-  }
+	password: string
+	host: string
+	port: number
+	database: string
 }
+
+export interface StringNumberObj {
+  [key: string]: number
+}
+
+export interface DatabaseBackup {
+  createdAt: Date
+  filename: string
+  status: 'success' | 'failed'
+  sizeBytes: number
+  errorMessage: string | null
+  db: string
+}
+
+export type timeInterval = 'Daily' | 'Monthly' | 'Yearly' | 'Hourly'
