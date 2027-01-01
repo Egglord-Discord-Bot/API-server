@@ -5,7 +5,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useModal } from '@/components/Hooks/ModalManager';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from '@/components/Hooks';
-import { Tooltip } from 'react-tooltip';
 import { useState } from 'react';
 import API from '@/services';
 
@@ -57,10 +56,14 @@ export default function EndpointListCard() {
 									<FontAwesomeIcon icon={!endpoint.isBlocked ? faX : faCheck} />
 								</Table.Cell>
 								<Table.Cell>
-									<Tooltip place="top" content={'Edit'} id={`${index}_openEndpointModal`} />
-									<button className="btn" onClick={() => openModal('admin.editEndpoint', { endpoint, refetch })}>
-										<FontAwesomeIcon icon={faPenToSquare} />
-									</button>
+									<span className="relative inline-flex group">
+										<span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 px-3 py-1.5 rounded-md bg-gray-900 text-white text-xs whitespace-nowrap invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50">
+											Edit
+										</span>
+										<button className="btn" onClick={() => openModal('admin.editEndpoint', { endpoint, refetch })}>
+											<FontAwesomeIcon icon={faPenToSquare} />
+										</button>
+									</span>
 								</Table.Cell>
 							</Table.Row>
 						))}

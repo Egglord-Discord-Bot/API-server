@@ -3,16 +3,15 @@ import type { SortOrder } from '@/types/generated/internal/prismaNamespaceBrowse
 import { CollapsibleCard, Table } from '@egglord-discord-bot/components';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery } from '@tanstack/react-query';
-import { Tooltip } from 'react-tooltip';
 import { useState } from 'react';
 import Image from 'next/image';
 import API from '@/services';
 import Link from 'next/link';
 
-type sortType = 'joinedAt' | 'requests'
+type SortType = 'joinedAt' | 'requests'
 export default function ListUsersCard() {
 	const [page, setPage] = useState(0);
-	const [filter, setFilter] = useState<{ sortOrder: SortOrder; sortType: sortType; query: string }>({ sortOrder: 'desc', sortType: 'joinedAt', query: '' });
+	const [filter, setFilter] = useState<{ sortOrder: SortOrder; sortType: SortType; query: string }>({ sortOrder: 'desc', sortType: 'joinedAt', query: '' });
 
 	const { data, isLoading, error } = useQuery({
 		queryKey: ['AdminUserList', page, filter],
@@ -55,8 +54,12 @@ export default function ListUsersCard() {
 								<Table.Cell>{new Date(u.createdAt).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</Table.Cell>
 								<Table.Cell>{u._count?.history}</Table.Cell>
 								<Table.Cell>
-									<Tooltip place="top" content={`${u.role}`} id={`${index}_Tooltip`} />
-									{formatRoleIcon(u.role, index)}
+									<span className="relative inline-flex group">
+										<span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 px-3 py-1.5 rounded-md bg-gray-900 text-white text-xs whitespace-nowrap invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50">
+											{u.role}
+										</span>
+										{formatRoleIcon(u.role, index)}
+									</span>
 								</Table.Cell>
 							</Table.Row>
 						))}

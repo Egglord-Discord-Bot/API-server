@@ -1,6 +1,6 @@
 allowBuilds:
-  '@parcel/watcher': set this to true or false
-  '@prisma/engines': set this to true or false
-  prisma: set this to true or false
+  '@parcel/watcher': false
+  '@prisma/engines': true
+  prisma: true
 minimumReleaseAgeExclude:
   - '@egglord-discord-bot/components@1.0.0 || 1.1.0'

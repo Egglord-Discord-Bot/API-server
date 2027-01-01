@@ -3,7 +3,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircle } from '@fortawesome/free-solid-svg-icons';
 import { getStatusColour } from '@/utils/functions';
 import { useQuery } from '@tanstack/react-query';
-import { Tooltip } from 'react-tooltip';
 import { useState } from 'react';
 import API from '@/services';
 import Link from 'next/link';
@@ -42,17 +41,21 @@ export default function HistoryListCard({ userId }: Props) {
 						{data?.history.map(entry => (
 							<Table.Row key={entry.id}>
 								{userId == undefined &&
-								<Table.Cell>
-									<Link href={`/admin/users/${entry.userId}`} className="flex items-center transition-colors hover:text-blue-600">
-										{entry.userId}
-									</Link>
-								</Table.Cell>
+									<Table.Cell>
+										<Link href={`/admin/users/${entry.userId}`} className="flex items-center transition-colors hover:text-blue-600">
+											{entry.userId}
+										</Link>
+									</Table.Cell>
 								}
 								<Table.Cell>{entry.endpointPath}</Table.Cell>
 								<Table.Cell>{new Date(entry.createdAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })} {new Date(entry.createdAt).toLocaleTimeString('en-GB')}</Table.Cell>
 								<Table.Cell className='text-center'>
-									<Tooltip place="top" content={`Status ${entry.statusCode}`} id={`history-${entry.id}-status`} />
-									<FontAwesomeIcon icon={faCircle} data-tooltip-id={`history-${entry.id}-status`} aria-label={`Status ${entry.statusCode}`} style={{ color: getStatusColour(entry.statusCode) }}/>
+									<span className="relative inline-flex group">
+										<span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 px-3 py-1.5 rounded-md bg-gray-900 text-white text-xs whitespace-nowrap invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50">
+											Status: {entry.statusCode}
+										</span>
+										<FontAwesomeIcon icon={faCircle} aria-label={`Status ${entry.statusCode}`} style={{ color: getStatusColour(entry.statusCode) }}/>
+									</span>
 								</Table.Cell>
 							</Table.Row>
 						))}
